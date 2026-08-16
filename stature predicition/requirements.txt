@@ -1,0 +1,98 @@
+accelerate==1.14.0
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.1
+aiosignal==1.4.0
+annotated-doc==0.0.4
+annotated-types==0.7.0
+anyio==4.14.1
+attrs==26.1.0
+bitsandbytes==0.49.2
+certifi==2026.6.17
+charset-normalizer==3.4.9
+click==8.4.2
+cmake==4.4.0
+colorama==0.4.6
+cut-cross-entropy==25.1.1
+datasets==3.6.0
+diffusers==0.39.0
+dill==0.3.8
+docstring_parser==0.18.0
+faiss @ file:///C:/Users/task_177929461129349/croot/faiss-split_1779294777275/work/_build_python_generic
+filelock==3.29.7
+frozenlist==1.8.0
+fsspec==2025.3.0
+gguf==0.19.0
+gmpy2 @ file:///C:/miniconda3/conda-bld/gmpy2_1764748103115/work
+h11==0.16.0
+hf-xet==1.5.1
+hf_transfer==0.1.9
+httpcore==1.0.9
+httpx==0.28.1
+huggingface_hub==0.36.2
+idna==3.18
+importlib_metadata==9.0.0
+Jinja2 @ file:///C:/b/abs_920kup4e6u/croot/jinja2_1741711580669/work
+joblib==1.5.3
+markdown-it-py==4.2.0
+MarkupSafe @ file:///C:/Users/task_178239072175843/croot/markupsafe_1782390848574/work
+mdurl==0.1.2
+mkl-service==2.7.2
+mkl_fft @ file:///C:/Users/task_177730052050983/croot/mkl_fft_1777300602908/work
+mkl_random @ file:///C:/Users/task_178236951273675/croot/mkl_random_1782369661170/work
+mpmath @ file:///C:/b/abs_7833jrbiox/croot/mpmath_1690848321154/work
+msgspec==0.21.1
+multidict==6.7.1
+multiprocess==0.70.16
+narwhals==2.23.0
+nest-asyncio==1.6.0
+networkx @ file:///C:/miniconda3/conda-bld/networkx_1765378660274/work
+numpy @ file:///C:/Users/task_178034591057081/croot/numpy_and_numpy_base_1780346079163/work/dist/numpy-2.4.6-cp311-cp311-win_amd64.whl#sha256=9501c2a46e9ccccb98ecbd21aa6a17a625993614e227c6e4cca63c4166c16876
+optree @ file:///C:/miniconda3/conda-bld/optree_1765445110025/work
+packaging==26.0
+pandas==3.0.3
+peft==0.19.1
+pillow==12.2.0
+propcache==0.5.2
+protobuf==7.35.1
+psutil==7.2.2
+pyarrow==25.0.0
+pydantic==2.13.4
+pydantic_core==2.46.4
+Pygments==2.20.0
+python-dateutil==2.9.0.post0
+PyYAML==6.0.3
+rank-bm25==0.2.2
+regex==2026.6.28
+requests==2.34.2
+rich==15.0.0
+safetensors==0.8.0
+scikit-learn==1.9.0
+scipy==1.17.1
+sentence-transformers==5.6.0
+sentencepiece==0.2.1
+shellingham==1.5.4
+six==1.17.0
+sympy @ file:///C:/miniconda3/conda-bld/sympy_1764762983779/work
+threadpoolctl==3.6.0
+tokenizers==0.22.1
+torch==2.11.0+cu130
+torchaudio==2.11.0+cu130
+torchvision==0.26.0+cu130
+tqdm==4.68.4
+transformers==4.56.2
+triton-windows==3.7.1.post27
+trl==0.22.2
+typeguard==4.5.2
+typer==0.26.8
+typing-inspection==0.4.2
+typing_extensions==4.16.0
+tyro==1.0.15
+tzdata==2026.3
+unsloth==2026.7.2
+unsloth_zoo==2026.7.2
+urllib3==2.7.0
+uv==0.11.28
+xformers==0.0.35
+xxhash==3.8.1
+yarl==1.24.2
+zipp==4.1.0

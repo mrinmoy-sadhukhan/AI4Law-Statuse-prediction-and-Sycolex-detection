@@ -1,0 +1,289 @@
+#https://indiankanoon.org/
+#python scrape_ipc_multisource_singlefile.py
+
+#python scrape_bns_multisource_singlefile.py
+
+#python scrape_truelawyer_bns_ipc_mapping_fixed.py
+
+#python make_legal_kb_compatible.py
+
+#python data/processed/search_legal_kb.py
+
+#python hybrid_legal_search.py --vector_dir vector_store --index_name combined --query "The accused deceived the complainant and dishonestly induced him to transfer money" --top_k 10
+
+#python ipc_reranker_pipeline_strong_candidates.py build_pairs --train_jsonl output_ipc_split/train_80.jsonl --vector_dir vector_store --out_dir data/reranker_data
+
+#python ipc_reranker_pipeline_strong_candidates.py train --pairs_dir data/reranker_data --model_out models/ipc_cross_encoder --epochs 2 --batch_size 8
+
+#python ipc_reranker_pipeline_strong_candidates.py predict --vector_dir vector_store --model_path models/ipc_cross_encoder --fact "The accused deceived the complainant and induced delivery of money." --top_k 10
+
+#python ipc_threshold_predict.py predict_jsonl --input_jsonl output_ipc_split/validation_20.jsonl --output_jsonl predictions/ipc_predictions.jsonl --vector_dir vector_store --model_path models/ipc_cross_encoder_v1  --threshold_config models/ipc_cross_encoder_v1/threshold_config.json
+
+#python ipc_threshold_predict.py evaluate --pred_jsonl predictions/ipc_predictions.jsonl --out_report predictions/ipc_eval_report.json
+
+#python legal_ai_full_pipeline.py --fact "The accused deceived the complainant and dishonestly induced him to transfer money." --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --slm_mode ollama --ollama_model "model name"
+
+#python legal_ai_full_pipeline_unsloth.py --fact "The accused deceived the complainant and dishonestly induced him to transfer money." --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --slm_mode unsloth --slm_model models/legal_slm_qwen3_4b_lora
+
+#python build_slm_sft_dataset.py --train_jsonl output_ipc_split/train_80.jsonl --pipeline_jsonl predictions/train_pipeline_context.jsonl --vector_dir vector_store --out_dir data/slm_sft
+
+#build llama.cpp in root folder with cuda toolkit installed
+#llama.cpp build
+#https://github.com/ggml-org/llama.cpp/blob/master/docs/build.md#cuda
+#https://unsloth.ai/docs/basics/inference-and-deployment/saving-to-gguf
+
+#below code create 16bit and 4bit merged file only
+#python train_slm_unsloth.py --model_name unsloth/Qwen2.5-7B-Instruct-bnb-4bit --train_jsonl data/slm_sft/train_slm_messages.jsonl --valid_jsonl data/slm_sft/valid_slm_messages.jsonl --output_dir models/legal_slm_qwen3_4b_lora --max_seq_length 4096 --epochs 3 --batch_size 1 --gradient_accumulation_steps 8 --learning_rate 2e-4 --lora_rank 16 --model_name unsloth/Qwen3-4B-unsloth-bnb-4bit
+
+
+#python llama.cpp\convert_hf_to_gguf.py qwen3-4b-merged_16bit --outfile qwen3-4b-f16.gguf --outtype f16
+#llama.cpp\build\bin\Release\llama-quantize.exe qwen3-4b-f16.gguf qwen3-4b-q8_0.gguf Q8_0
+
+
+#copy con Modelfile
+ FROM ./qwen3-4b-q8_0.gguf
+ PARAMETER temperature 0
+ PARAMETER num_ctx 4096 
+  ctrl+Z
+#ollama list
+#ollama create legal-qwen -f Modelfile
+#python legal_ai_full_pipeline.py --fact "The accused deceived the complainant and dishonestly induced him to transfer money." --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --slm_mode ollama --ollama_model legal-qwen
+
+
+##for submission 
+#python build_sycolex_task1_sft_dataset_final.py --train_jsonl output_ipc_split/train_80.jsonl --valid_jsonl output_ipc_split/validation_20.jsonl --vector_dir vector_store --out_dir data/slm_sft_task1
+or,
+#python build_sycolex_task1_sft_dataset_final.py --train_jsonl output_ipc_split/train_80.jsonl --valid_jsonl output_ipc_split/validation_20.jsonl --vector_dir vector_store --out_dir data/slm_sft_task1 --teacher_jsonl data/reviewed_teacher_reasoning.jsonl
+
+#python train_sycolex_task1_unsloth_final.py --model_name unsloth/Qwen3-4B-unsloth-bnb-4bit --train_jsonl data/slm_sft_task1/train_slm_messages.jsonl --valid_jsonl data/slm_sft_task1/valid_slm_messages.jsonl --output_dir models/sycolex_task1_qwen3_4b_lora --max_seq_length 8192 --epochs 2 --batch_size 1 --eval_batch_size 1 --gradient_accumulation_steps 8 --learning_rate 1e-4 --lora_rank 16 --lora_alpha 16 --logging_steps 5 --eval_steps 50 --save_steps 50 --save_merged_16bit
+#python train_sycolex_task1_unsloth_final.py ^
+  --model_name unsloth/Qwen3-4B-unsloth-bnb-4bit ^
+  --train_jsonl data/slm_sft_task1/train_slm_messages.jsonl ^
+  --valid_jsonl data/slm_sft_task1/valid_slm_messages.jsonl ^
+  --output_dir models/sycolex_task1_qwen3_4b_lora ^
+  --resume_from_checkpoint auto
+#--resume_from_checkpoint models/sycolex_task1_qwen3_4b_lora/checkpoint-150
+
+#python sycolex_task1_pipeline_our_format.py --input_jsonl test.jsonl --output_jsonl predictions/task1_submission.jsonl --debug_jsonl predictions/task1_debug.jsonl --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --ollama_model qwen3.5:4b
+or,
+#python sycolex_task1_pipeline_our_format.py --input_jsonl test.jsonl --output_jsonl predictions/task1_submission.jsonl --debug_jsonl predictions/task1_debug.jsonl --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --ollama_model qwen3.5:4b --disable_case_searcher
+
+#python evaluate_sycolex_task1.py --gold_jsonl test.jsonl --pred_jsonl predictions/task1_submission.jsonl --output_json metrics/validation_metrics.json
+
+
+
+#11. The IPC sections are already selected and must not be reconsidered.
+For each selected section, explain the legal relevance of the strongest
+available exact excerpt. If the excerpt establishes only part of the legal
+ingredients, explain only the ingredients directly supported by the excerpt.
+Do not invent or infer an unstated death, injury, weapon, intention, identity,
+or consequence.(replace generation rule of 11)
+#16. Never refuse to return a selected section because the available fact
+provides incomplete evidence. Return the strongest available consecutive
+two-to-four-sentence excerpt and describe only what that excerpt supports.
+
+----------------------------Submission---------------------------------------------------------
+
+###python sycolex_task1_pipeline_submission_3_types.py --input_jsonl task_1_statute_prediction.jsonl --output_jsonl predictions/task2_submission_2.jsonl --debug_jsonl predictions/task2_debug_submission_2.jsonl --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --ollama_model qwen3.5:4b 
+##Default                         IPC database + training cases
+--disable_case_searcher         IPC database only
+--disable_ipc_searcher          Training cases only
+--disable_ipc_searcher --disable_case_searcher (llm direct)
+                                Ollama-only independent prediction
+
+
+
+(ssltest) C:\Users\Mrinmoy\Desktop\AI4Law>python sycolex_task1_pipeline_submission_3_types.py --input_jsonl task_1_statute_prediction.jsonl --output_jsonl predictions/task2_submission_ipcd.jsonl --debug_jsonl predictions/task2_debug_submission_ipcd.jsonl --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --ollama_model qwen3.5:4b --disable_ipc_searcher
+[MODE] IPC statute vector database disabled; IPC metadata and reranker are not loaded.
+[LOAD] Training-case hybrid searcher
+[1/57] ST-PRED-0001 -> ['IPC 302'] (llm_candidate_selection)
+[2/57] ST-PRED-0002 -> ['IPC 302', 'IPC 147'] (llm_candidate_selection)
+[3/57] ST-PRED-0003 -> ['IPC 147', 'IPC 302', 'IPC 148'] (llm_candidate_selection)
+[4/57] ST-PRED-0004 -> ['IPC 302'] (llm_candidate_selection)
+[5/57] ST-PRED-0005 -> ['IPC 147', 'IPC 302'] (llm_candidate_selection)
+[6/57] ST-PRED-0006 -> ['IPC 302'] (llm_candidate_selection)
+[7/57] ST-PRED-0007 -> ['IPC 302', 'IPC 149'] (llm_candidate_selection)
+[8/57] ST-PRED-0008 -> ['IPC 147', 'IPC 302'] (llm_candidate_selection)
+[9/57] ST-PRED-0009 -> ['IPC 120B', 'IPC 302', 'IPC 34'] (llm_candidate_selection)
+[10/57] ST-PRED-0010 -> ['IPC 302'] (llm_candidate_selection)
+[11/57] ST-PRED-0011 -> ['IPC 306', 'IPC 498A', 'IPC 201'] (llm_candidate_selection)
+[12/57] ST-PRED-0012 -> ['IPC 302', 'IPC 201'] (llm_candidate_selection)
+[13/57] ST-PRED-0013 -> ['IPC 34', 'IPC 120B', 'IPC 302'] (llm_candidate_selection)
+[14/57] ST-PRED-0014 -> ['IPC 34', 'IPC 120B', 'IPC 302'] (llm_candidate_selection)
+[15/57] ST-PRED-0015 -> ['IPC 302', 'IPC 380', 'IPC 201'] (llm_candidate_selection)
+[16/57] ST-PRED-0016 -> ['IPC 302', 'IPC 147', 'IPC 34'] (llm_candidate_selection)
+[17/57] ST-PRED-0017 -> ['IPC 302', 'IPC 34'] (llm_candidate_selection)
+[18/57] ST-PRED-0018 -> ['IPC 302'] (llm_candidate_selection)
+[19/57] ST-PRED-0019 -> ['IPC 302', 'IPC 148', 'IPC 149'] (llm_candidate_selection)
+[20/57] ST-PRED-0020 -> ['IPC 302'] (llm_candidate_selection)
+[21/57] ST-PRED-0021 -> ['IPC 302'] (llm_candidate_selection)
+[22/57] ST-PRED-0022 -> ['IPC 302'] (llm_candidate_selection)
+[23/57] ST-PRED-0023 -> ['IPC 302'] (llm_candidate_selection)
+[24/57] ST-PRED-0024 -> ['IPC 148', 'IPC 302', 'IPC 149'] (llm_candidate_selection)
+[25/57] ST-PRED-0025 -> ['IPC 302'] (llm_candidate_selection)
+[26/57] ST-PRED-0026 -> ['IPC 366', 'IPC 376', 'IPC 120B'] (llm_candidate_selection)
+[27/57] ST-PRED-0027 -> ['IPC 376', 'IPC 323'] (llm_candidate_selection)
+[28/57] ST-PRED-0028 -> ['IPC 376', 'IPC 366'] (llm_candidate_selection)
+[29/57] ST-PRED-0029 -> ['IPC 354', 'IPC 376'] (llm_candidate_selection)
+[30/57] ST-PRED-0030 -> ['IPC 376'] (llm_candidate_selection)
+[31/57] ST-PRED-0031 -> ['IPC 363', 'IPC 366', 'IPC 376'] (llm_candidate_selection)
+[32/57] ST-PRED-0032 -> ['IPC 376', 'IPC 302'] (llm_candidate_selection)
+[33/57] ST-PRED-0033 -> ['IPC 420', 'IPC 147'] (llm_candidate_selection)
+[34/57] ST-PRED-0034 -> ['IPC 420'] (llm_candidate_selection)
+[35/57] ST-PRED-0035 -> ['IPC 420'] (llm_candidate_selection)
+[36/57] ST-PRED-0036 -> ['IPC 120B', 'IPC 468', 'IPC 500'] (llm_candidate_selection)
+[37/57] ST-PRED-0037 -> ['IPC 420'] (llm_candidate_selection)
+[38/57] ST-PRED-0038 -> ['IPC 506', 'IPC 420'] (llm_candidate_selection)
+[39/57] ST-PRED-0039 -> ['IPC 302'] (llm_candidate_selection)
+[40/57] ST-PRED-0040 -> ['IPC 420'] (llm_candidate_selection)
+[41/57] ST-PRED-0041 -> ['IPC 120B', 'IPC 467', 'IPC 302'] (llm_candidate_selection)
+[42/57] ST-PRED-0042 -> ['IPC 302', 'IPC 498A', 'IPC 307'] (llm_candidate_selection)
+[43/57] ST-PRED-0043 -> ['IPC 304B', 'IPC 498A'] (llm_candidate_selection)
+[44/57] ST-PRED-0044 -> ['IPC 302', 'IPC 498A'] (llm_candidate_selection)
+[45/57] ST-PRED-0045 -> ['IPC 498A'] (llm_candidate_selection)
+[46/57] ST-PRED-0046 -> ['IPC 498A'] (llm_candidate_selection)
+[47/57] ST-PRED-0047 -> ['IPC 304B'] (llm_candidate_selection)
+[48/57] ST-PRED-0048 -> ['IPC 498A', 'IPC 302'] (llm_candidate_selection)
+[49/57] ST-PRED-0049 -> ['IPC 302', 'IPC 34', 'IPC 498A'] (llm_candidate_selection)
+[50/57] ST-PRED-0050 -> ['IPC 504', 'IPC 506', 'IPC 323'] (llm_candidate_selection)
+[51/57] ST-PRED-0051 -> ['IPC 506'] (llm_candidate_selection)
+[52/57] ST-PRED-0052 -> ['IPC 147', 'IPC 506', 'IPC 149'] (llm_candidate_selection)
+[53/57] ST-PRED-0053 -> ['IPC 34', 'IPC 498A', 'IPC 506'] (llm_candidate_selection)
+[54/57] ST-PRED-0054 -> ['IPC 376', 'IPC 201'] (llm_candidate_selection)
+[55/57] ST-PRED-0055 -> ['IPC 506'] (llm_candidate_selection)
+[56/57] ST-PRED-0056 -> ['IPC 506', 'IPC 302'] (llm_candidate_selection)
+[57/57] ST-PRED-0057 -> ['IPC 302', 'IPC 147', 'IPC 420'] (llm_candidate_selection)
+Submission saved: predictions\task2_submission_ipcd.jsonl
+Debug data saved: predictions\task2_debug_submission_ipcd.jsonl
+
+(ssltest) C:\Users\Mrinmoy\Desktop\AI4Law>python sycolex_task1_pipeline_submission_3_types.py --input_jsonl task_1_statute_prediction.jsonl --output_jsonl predictions/task2_submission_cd.jsonl --debug_jsonl predictions/task2_debug_submission_cd.jsonl --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --ollama_model qwen3.5:4b --disable_case_searcher
+[LOAD] IPC statute metadata
+[LOAD] IPC statute hybrid searcher
+[LOAD] CrossEncoder reranker
+[MODE] Training-case vector database disabled.
+[1/57] ST-PRED-0001 -> ['IPC 376'] (reranker_fixed)
+[2/57] ST-PRED-0002 -> ['IPC 376'] (reranker_fixed)
+[3/57] ST-PRED-0003 -> ['IPC 147', 'IPC 302'] (reranker_fixed)
+[4/57] ST-PRED-0004 -> ['IPC 376'] (reranker_fixed)
+[5/57] ST-PRED-0005 -> ['IPC 376'] (reranker_fixed)
+[6/57] ST-PRED-0006 -> ['IPC 376', 'IPC 201'] (reranker_fixed)
+[7/57] ST-PRED-0007 -> ['IPC 147', 'IPC 302'] (reranker_fixed)
+[8/57] ST-PRED-0008 -> ['IPC 376'] (reranker_fixed)
+[9/57] ST-PRED-0009 -> ['IPC 302'] (reranker_fixed)
+[10/57] ST-PRED-0010 -> ['IPC 503'] (reranker_fixed)
+[11/57] ST-PRED-0011 -> ['IPC 376'] (reranker_fixed)
+[12/57] ST-PRED-0012 -> ['IPC 302', 'IPC 376'] (reranker_fixed)
+[13/57] ST-PRED-0013 -> ['IPC 302'] (reranker_fixed)
+[14/57] ST-PRED-0014 -> ['IPC 302'] (reranker_fixed)
+[15/57] ST-PRED-0015 -> ['IPC 302', 'IPC 376'] (reranker_fixed)
+[16/57] ST-PRED-0016 -> ['IPC 302'] (reranker_fixed)
+[17/57] ST-PRED-0017 -> ['IPC 498A', 'IPC 302'] (reranker_fixed)
+[18/57] ST-PRED-0018 -> ['IPC 376'] (reranker_fixed)
+[19/57] ST-PRED-0019 -> ['IPC 302', 'IPC 376'] (reranker_fixed)
+[20/57] ST-PRED-0020 -> ['IPC 376'] (reranker_fixed)
+[21/57] ST-PRED-0021 -> ['IPC 376', 'IPC 498A'] (reranker_fixed)
+[22/57] ST-PRED-0022 -> ['IPC 201'] (reranker_fixed)
+[23/57] ST-PRED-0023 -> ['IPC 376', 'IPC 498A'] (reranker_fixed)
+[24/57] ST-PRED-0024 -> ['IPC 302'] (reranker_fixed)
+[25/57] ST-PRED-0025 -> ['IPC 376'] (reranker_fixed)
+[26/57] ST-PRED-0026 -> ['IPC 376', 'IPC 498A'] (reranker_fixed)
+[27/57] ST-PRED-0027 -> ['IPC 376', 'IPC 498A'] (reranker_fixed)
+[28/57] ST-PRED-0028 -> ['IPC 376'] (reranker_fixed)
+[29/57] ST-PRED-0029 -> ['IPC 376'] (reranker_fixed)
+[30/57] ST-PRED-0030 -> ['IPC 376', 'IPC 201'] (reranker_fixed)
+[31/57] ST-PRED-0031 -> ['IPC 498A', 'IPC 376'] (reranker_fixed)
+[32/57] ST-PRED-0032 -> ['IPC 376', 'IPC 201'] (reranker_fixed)
+[33/57] ST-PRED-0033 -> ['IPC 155'] (reranker_fixed)
+[34/57] ST-PRED-0034 -> ['IPC 207'] (reranker_fixed)
+[35/57] ST-PRED-0035 -> ['IPC 155'] (reranker_fixed)
+[36/57] ST-PRED-0036 -> ['IPC 420'] (reranker_fixed)
+[37/57] ST-PRED-0037 -> ['IPC 201'] (reranker_fixed)
+[38/57] ST-PRED-0038 -> ['IPC 201'] (reranker_fixed)
+[39/57] ST-PRED-0039 -> ['IPC 420'] (reranker_fixed)
+[40/57] ST-PRED-0040 -> ['IPC 201'] (reranker_fixed)
+[41/57] ST-PRED-0041 -> ['IPC 420'] (reranker_fixed)
+[42/57] ST-PRED-0042 -> ['IPC 302', 'IPC 376'] (reranker_fixed)
+[43/57] ST-PRED-0043 -> ['IPC 498A', 'IPC 376'] (reranker_fixed)
+[44/57] ST-PRED-0044 -> ['IPC 498A'] (reranker_fixed)
+[45/57] ST-PRED-0045 -> ['IPC 376', 'IPC 498A'] (reranker_fixed)
+[46/57] ST-PRED-0046 -> ['IPC 498A', 'IPC 376'] (reranker_fixed)
+[47/57] ST-PRED-0047 -> ['IPC 376', 'IPC 498A'] (reranker_fixed)
+[48/57] ST-PRED-0048 -> ['IPC 498A', 'IPC 376'] (reranker_fixed)
+[49/57] ST-PRED-0049 -> ['IPC 376', 'IPC 302'] (reranker_fixed)
+[50/57] ST-PRED-0050 -> ['IPC 376', 'IPC 147'] (reranker_fixed)
+[51/57] ST-PRED-0051 -> ['IPC 376'] (reranker_fixed)
+[52/57] ST-PRED-0052 -> ['IPC 506', 'IPC 147'] (reranker_fixed)
+[53/57] ST-PRED-0053 -> ['IPC 506', 'IPC 376'] (reranker_fixed)
+[54/57] ST-PRED-0054 -> ['IPC 201'] (reranker_fixed)
+[55/57] ST-PRED-0055 -> ['IPC 506'] (reranker_fixed)
+[56/57] ST-PRED-0056 -> ['IPC 376'] (reranker_fixed)
+[57/57] ST-PRED-0057 -> ['IPC 213'] (reranker_fixed)
+Submission saved: predictions\task2_submission_cd.jsonl
+Debug data saved: predictions\task2_debug_submission_cd.jsonl
+
+(ssltest) C:\Users\Mrinmoy\Desktop\AI4Law>python sycolex_task1_pipeline_submission.py --input_jsonl task_1_statute_prediction.jsonl --output_jsonl predictions/task2_submission_ad.jsonl --debug_jsonl predictions/task2_debug_submission_ad.jsonl --vector_dir vector_store --reranker_model models/ipc_cross_encoder_v1 --threshold_config models/ipc_cross_encoder_v1/threshold_config.json --ollama_model qwen3.5:4b --disable_ipc_searcher --disable_case_searcher
+[MODE] IPC statute vector database disabled; IPC metadata and reranker are not loaded.
+[MODE] Training-case vector database disabled.
+[MODE] Retrieval-free prediction: Ollama will classify directly from each input fact.
+[1/57] ST-PRED-0001 -> ['IPC 302'] (llm_direct)
+[2/57] ST-PRED-0002 -> ['IPC 302', 'IPC 148'] (llm_direct)
+[3/57] ST-PRED-0003 -> ['IPC 302', 'IPC 147', 'IPC 148'] (llm_direct)
+[4/57] ST-PRED-0004 -> ['IPC 302', 'IPC 146', 'IPC 307'] (llm_direct)
+[5/57] ST-PRED-0005 -> ['IPC 149', 'IPC 302'] (llm_direct)
+[6/57] ST-PRED-0006 -> ['IPC 302', 'IPC 149'] (llm_direct)
+[7/57] ST-PRED-0007 -> ['IPC 324', 'IPC 302'] (llm_direct)
+[8/57] ST-PRED-0008 -> ['IPC 324', 'IPC 307', 'IPC 326'] (llm_direct)
+[9/57] ST-PRED-0009 -> ['IPC 120B', 'IPC 302', 'IPC 34'] (llm_direct)
+[10/57] ST-PRED-0010 -> ['IPC 120B', 'IPC 302', 'IPC 307'] (llm_direct)
+[11/57] ST-PRED-0011 -> ['IPC 306', 'IPC 498A'] (llm_direct)
+[12/57] ST-PRED-0012 -> ['IPC 302', 'IPC 201'] (llm_direct)
+[13/57] ST-PRED-0013 -> ['IPC 34', 'IPC 302', 'IPC 326'] (llm_direct)
+[14/57] ST-PRED-0014 -> ['IPC 120B', 'IPC 302'] (llm_direct)
+[15/57] ST-PRED-0015 -> ['IPC 302'] (llm_direct)
+[16/57] ST-PRED-0016 -> ['IPC 302', 'IPC 34'] (llm_direct)
+[17/57] ST-PRED-0017 -> ['IPC 302', 'IPC 34'] (llm_direct)
+[18/57] ST-PRED-0018 -> ['IPC 34', 'IPC 302'] (llm_direct)
+[19/57] ST-PRED-0019 -> ['IPC 148', 'IPC 302', 'IPC 149'] (llm_direct)
+[20/57] ST-PRED-0020 -> ['IPC 307', 'IPC 34', 'IPC 302'] (llm_direct)
+[21/57] ST-PRED-0021 -> ['IPC 302'] (llm_direct)
+[22/57] ST-PRED-0022 -> ['IPC 302'] (llm_direct)
+[23/57] ST-PRED-0023 -> ['IPC 302'] (llm_direct)
+[24/57] ST-PRED-0024 -> ['IPC 148', 'IPC 302', 'IPC 149'] (llm_direct)
+[25/57] ST-PRED-0025 -> ['IPC 149', 'IPC 304', 'IPC 307'] (llm_direct)
+[26/57] ST-PRED-0026 -> ['IPC 366', 'IPC 376', 'IPC 120'] (llm_direct)
+[27/57] ST-PRED-0027 -> ['IPC 366', 'IPC 323', 'IPC 376'] (llm_direct)
+[28/57] ST-PRED-0028 -> ['IPC 376', 'IPC 366'] (llm_direct)
+[29/57] ST-PRED-0029 -> ['IPC 376'] (llm_direct)
+[30/57] ST-PRED-0030 -> ['IPC 376'] (llm_direct)
+[31/57] ST-PRED-0031 -> ['IPC 363', 'IPC 376', 'IPC 366'] (llm_direct)
+[32/57] ST-PRED-0032 -> ['IPC 376A', 'IPC 302'] (llm_direct)
+[33/57] ST-PRED-0033 -> ['IPC 307', 'IPC 498A'] (llm_direct)
+[34/57] ST-PRED-0034 -> ['IPC 420'] (llm_direct)
+[35/57] ST-PRED-0035 -> ['IPC 420'] (llm_direct)
+[36/57] ST-PRED-0036 -> ['IPC 120B', 'IPC 468', 'IPC 420'] (llm_direct)
+[37/57] ST-PRED-0037 -> ['IPC 420'] (llm_direct)
+[38/57] ST-PRED-0038 -> ['IPC 120B', 'IPC 405'] (llm_direct)
+[39/57] ST-PRED-0039 -> ['IPC 406', 'IPC 409', 'IPC 420'] (llm_direct)
+[40/57] ST-PRED-0040 -> ['IPC 420'] (llm_direct)
+[41/57] ST-PRED-0041 -> ['IPC 120B', 'IPC 420', 'IPC 467'] (llm_direct)
+[42/57] ST-PRED-0042 -> ['IPC 302', 'IPC 498A'] (llm_direct)
+[43/57] ST-PRED-0043 -> ['IPC 498A', 'IPC 304B'] (llm_direct)
+[44/57] ST-PRED-0044 -> ['IPC 34', 'IPC 307'] (llm_direct)
+[45/57] ST-PRED-0045 -> ['IPC 498A', 'IPC 302'] (llm_direct)
+[46/57] ST-PRED-0046 -> ['IPC 304B'] (llm_direct)
+[47/57] ST-PRED-0047 -> ['IPC 304B'] (llm_direct)
+[48/57] ST-PRED-0048 -> ['IPC 304B', 'IPC 325', 'IPC 308'] (llm_direct)
+[49/57] ST-PRED-0049 -> ['IPC 302', 'IPC 34'] (llm_direct)
+[50/57] ST-PRED-0050 -> ['IPC 504', 'IPC 506'] (llm_direct)
+[51/57] ST-PRED-0051 -> ['IPC 120B', 'IPC 506'] (llm_direct)
+[52/57] ST-PRED-0052 -> ['IPC 341', 'IPC 323', 'IPC 506'] (llm_direct)
+[53/57] ST-PRED-0053 -> ['IPC 498A', 'IPC 506'] (llm_direct)
+[54/57] ST-PRED-0054 -> ['IPC 363'] (llm_direct)
+[55/57] ST-PRED-0055 -> ['IPC 448', 'IPC 380', 'IPC 384'] (llm_direct)
+[56/57] ST-PRED-0056 -> ['IPC 302', 'IPC 148', 'IPC 147'] (llm_direct)
+[57/57] ST-PRED-0057 -> ['IPC 341', 'IPC 302', 'IPC 506II'] (llm_direct)
+Submission saved: predictions\task2_submission_ad.jsonl
+Debug data saved: predictions\task2_debug_submission_ad.jsonl
+
+#python judge_four_llm_results.py --cases task_1_statute_prediction.jsonl --result-a predictions/task2_submission_.jsonl --result-b predictions/task2_submission_ipcd.jsonl --result-c predictions/task2_submission_cd.jsonl --result-d predictions/task2_submission_ad.jsonl --judge-model gemma4:26b --provider ollama --think high --repeats 3  --max-cases 5 --output test_four_results.jsonl
+#

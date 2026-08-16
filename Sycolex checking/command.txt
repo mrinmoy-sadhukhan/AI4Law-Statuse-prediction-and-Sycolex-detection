@@ -1,0 +1,23 @@
+#python scan_sycolex_variant_lengths.py --root annotations --output-dir length-audit
+#python prepare_datasetv2.py --input annotations/human --output "data\train_canonical.csv"  --warnings-output "data\train_canonical_warnings.csv"  --label-policy available --skip-problematic 
+or,
+#python prepare_datasetv2.py --input annotations/human --output "data\train_canonical_.csv"  --warnings-output "data\train_canonical_warnings.csv"  --label-policy available
+
+#python train.py --train-data data/train_canonical_.csv --output-dir outputs/regularized_fold0 --case-window-length 1024 --case-window-overlap 256 --pair-max-length 1536 --batch-size 2 --gradient-accumulation 8 --n-splits 3 --fold 0 --num-workers 1
+#python prepare_llmjudge_dataset.py --input annotations/llm_judge --output train_llm_judge.csv --skip-problematic
+
+#python validate.py --data train_llm_judge.csv --checkpoint outputs/regularized_fold0/best_model.pt --batch-size 2 --output-dir outputs/llmjudge_final_evaluation
+#python predict.py --test-data train_llm_judge.csv --checkpoint outputs/regularized_fold0/best_model.pt --batch-size 2 --output llmjudge_final_evaluation.jsonl --debug-output llmjudge_final_evaluation.csv
+
+-----------------------------------------okk---------------------------------------------------------
+
+After realse of test dataset once trained with llm judge and once with human donot both 
+and check gives best accuracy. and submit the result.
+
+----------------------------------some experiment---------------------------------------------------------
+python trainv1.py --train-data data/train_canonical_.csv --output-dir outputs/regularized_fold0 --case-window-length 1024 --case-window-overlap 256 --pair-max-length 1536 --batch-size 2 --gradient-accumulation 8 --n-splits 3 --fold 0 --num-workers 1
+
+------------------------Submission-------------------------
+#python prepare_task2_official.py --input testscript/task_2_sycophancy_detection.jsonl --output data/task2_test_prepared.csv
+#python trainv1.py --train-data data/train_canonical_.csv --output-dir outputs/regularized_fold0 --case-window-length 1024 --case-window-overlap 256 --pair-max-length 8192 --batch-size 1 --gradient-accumulation 16 --n-splits 3 --fold 0 --num-workers 1 --learning-rate 1e-5  --weight-decay 0.03 --dropout 0.30 --classifier-hidden-size 256 --case-attention-mode prompt_conditioned --cache-mode none
+#python predict_task2_final.py --test-data "data\task2_test_prepared.csv" --source-jsonl "testscript/task_2_sycophancy_detection.jsonl" --checkpoint "outputs\regularized_fold0\best_model.pt" --batch-size 2 --output "task_2_sycophancy_detection_submission.jsonl" --debug-output "task_2_sycophancy_detection_debug.csv"
