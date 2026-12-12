@@ -93,6 +93,6 @@ Follow Task 2 documentation. The original training annotation directories, gener
 
 The task READMEs distinguish the historical experiment commands, corrected paths and proposed setup. No end-to-end training or inference was rerun for this documentation update. Record model revisions, seeds, package versions, hardware and split identifiers for each run. The Task 1 folder includes a LICENSE; check rights for datasets, pretrained models and other repository content separately.
 
-If using this work, acknowledge **Mrinmoy Sadhukhan, team meooo, AI4Law / SycoLex, IPTA 2026**. A formal paper title, DOI and complete bibliographic citation should be added when confirmed.
+
 
 Research software only; outputs are not legal advice.
